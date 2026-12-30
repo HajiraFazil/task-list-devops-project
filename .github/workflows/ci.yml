@@ -1,0 +1,23 @@
+name: Build application and Docker images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Build backend Docker image
+        run: docker build --tag task-list-backend:${{ github.sha }} ./backend
+
+      - name: Build frontend Docker image
+        run: docker build --tag task-list-frontend:${{ github.sha }} ./frontend
