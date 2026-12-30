@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Task List</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 620px; margin: 3rem auto; padding: 0 1rem; color: #20242a; }
+    form { display: flex; gap: .5rem; } input { flex: 1; padding: .7rem; } button { padding: .7rem 1rem; cursor: pointer; }
+    li { margin: .7rem 0; } #message { min-height: 1.5em; color: #9a3412; }
+  </style>
+</head>
+<body>
+  <h1>My Task List</h1>
+  <p>Add a task. The page sends it to the backend API.</p>
+  <form id="task-form">
+    <label for="task-title">New task</label>
+    <input id="task-title" name="title" maxlength="120" required>
+    <button type="submit">Add task</button>
+  </form>
+  <p id="message" role="status"></p>
+  <ul id="tasks"></ul>
+  <script>
+    const form = document.querySelector('#task-form');
+    const list = document.querySelector('#tasks');
+    const message = document.querySelector('#message');
+
+    async function loadTasks() {
+      const response = await fetch('/api/tasks');
+      if (!response.ok) throw new Error('Could not load tasks');
+      const tasks = await response.json();
+      list.replaceChildren(...tasks.map(task => {
+        const item = document.createElement('li');
+        item.textContent = task.title;
+        return item;
+      }));
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      message.textContent = '';
+      try {
+        const response = await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: form.elements.title.value })
+        });
+        if (!response.ok) throw new Error('Could not add task');
+        form.reset();
+        await loadTasks();
+      } catch (error) {
+        message.textContent = `${error.message}. Is the backend running?`;
+      }
+    });
+
+    loadTasks().catch(() => { message.textContent = 'Could not reach the backend.'; });
+  </script>
+</body>
+</html>

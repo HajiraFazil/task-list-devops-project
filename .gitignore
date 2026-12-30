@@ -1,0 +1,16 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+
+# Project handout; keep it locally, but don't publish it with app source
+DevOps_Project_Guidelines_Updated.pdf
