@@ -59,6 +59,6 @@ The backend listens on port 5000 inside the Compose network. The frontend is ava
 
 ## Next steps
 
-1. Add GitHub repository secrets `EC2_HOST`, `EC2_USER`, and `EC2_SSH_KEY` for the EC2 address, `ubuntu` login, and the private key used to connect to the instance. Never commit the private key.
+1. Add GitHub repository secrets `EC2_HOST`, `EC2_USER`, and `EC2_SSH_KEY` for the EC2 address, `ubuntu` login, and the private key used to connect to the instance. Add `EC2_SSH_PASSPHRASE` only if the private key has a passphrase. Never commit the private key.
 2. Push this feature branch and open a pull request to `main`; confirm the image build succeeds before merging.
 3. After merging, confirm the `main` push runs the EC2 deployment job. Verify the live app, run `docker ps` on EC2, and save the workflow and deployment evidence for submission.
