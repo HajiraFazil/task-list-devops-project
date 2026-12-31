@@ -22,7 +22,7 @@ frontend/index.html     Browser interface
 frontend/nginx.conf     Nginx web server and API proxy settings
 frontend/Dockerfile     Frontend image instructions
 compose.yaml            Local frontend and backend setup
-.github/workflows/      CI/CD workflow will be added later
+.github/workflows/ci.yml  GitHub Actions image build and EC2 deployment workflow
 ```
 
 ## Run with Docker Compose
@@ -44,9 +44,21 @@ docker compose logs backend
 
 The backend listens on port 5000 inside the Compose network. The frontend is available on port 8080 on your Linux Mint computer and proxies `/api/` requests to the backend.
 
+## Progress against the project guidelines
+
+| Area | Current state |
+| --- | --- |
+| Application | Complete; local and EC2 browser checks confirmed task creation and API access. |
+| Docker | Complete; both images and containers ran locally and on EC2. |
+| Source control | The project is in the GitHub repository. |
+| GitHub Actions | Workflow builds both images for pushes and pull requests targeting `main`; pushes to `main` also deploy to EC2 after the build succeeds. |
+| Local verification | Complete; Compose health check returned `200 OK`, and adding tasks worked in the browser. |
+| AWS deployment | Manual deployment complete; app is available at the EC2 public IPv4 address on port 8080. |
+| Deployment automation | Workflow is prepared; GitHub repository secrets and a successful deployment run are still needed. |
+| Delivery evidence | Still to do: capture a successful Actions run, the live app, running EC2 containers, and a push-to-deployment demonstration. |
+
 ## Next steps
 
-1. Install Docker Engine and the Docker Compose plugin on Linux Mint.
-2. Run the app locally and verify adding a task.
-3. Create a GitHub repository and push the source.
-4. Add a GitHub Actions workflow and deploy to AWS EC2 after setting up an AWS account.
+1. Add GitHub repository secrets `EC2_HOST`, `EC2_USER`, and `EC2_SSH_KEY` for the EC2 address, `ubuntu` login, and the private key used to connect to the instance. Add `EC2_SSH_PASSPHRASE` only if the private key has a passphrase. Never commit the private key.
+2. Push this feature branch and open a pull request to `main`; confirm the image build succeeds before merging.
+3. After merging, confirm the `main` push runs the EC2 deployment job. Verify the live app, run `docker ps` on EC2, and save the workflow and deployment evidence for submission.
