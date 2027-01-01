@@ -2,64 +2,128 @@
 
 ## Project overview
 
-A small task list with a browser frontend and a Python backend API. You can add tasks, and the frontend asks the backend for the task list. Tasks are kept in memory, so they reset when the backend container restarts.
+This project is a small full-stack task list. A browser page lets you add and delete tasks. It sends API requests through Nginx to a Python backend. Tasks are kept in memory, so they remain while the backend is running but reset if that container restarts.
 
-## Technologies used
+## Technologies
 
-- Frontend: HTML, CSS, and browser JavaScript served by Nginx
-- Backend: Python 3 standard library HTTP server
+- Frontend: HTML, CSS, and browser JavaScript
+- Web server and API proxy: Nginx
+- Backend API: Python 3.12 standard library HTTP server
 - Containers: Docker
 - Local multi-container setup: Docker Compose
-- Development machine: Linux Mint
-- Planned delivery: GitHub Actions and AWS EC2
+- CI/CD: GitHub Actions
+- AWS deployment: EC2, IAM OIDC, and Systems Manager Run Command
+- Development environment: Linux
 
 ## Project structure
 
 ```text
-backend/app.py          Backend API
-backend/Dockerfile      Backend image instructions
-frontend/index.html     Browser interface
-frontend/nginx.conf     Nginx web server and API proxy settings
-frontend/Dockerfile     Frontend image instructions
-compose.yaml            Local frontend and backend setup
-.github/workflows/ci.yml  GitHub Actions image build and EC2 deployment workflow
+backend/app.py                 Python task API
+backend/test_app.py            API unit and HTTP tests
+backend/Dockerfile             Backend image instructions
+frontend/index.html             Task list page and browser API calls
+frontend/nginx.conf             Nginx static site and API proxy config
+frontend/Dockerfile             Frontend image instructions
+compose.yaml                    Local frontend and backend services
+.github/workflows/ci.yml        Docker build and EC2 deployment workflow
 ```
 
-## Run with Docker Compose
+The project guideline PDF is a local handout and is excluded from Git by `.gitignore`.
 
-After Docker Engine and the Docker Compose plugin are installed, run these commands from the project folder:
+## Run locally
+
+### Requirements
+
+- Docker Engine and the Docker Compose plugin
+- Python 3.12 or newer to run the API tests
+- `curl` for command-line API checks
+
+### Run the API tests
+
+From the project folder, run:
 
 ```bash
-docker compose up --build
+python3 -m unittest discover -s backend -p 'test_*.py' -v
 ```
 
-Open <http://localhost:8080>. Add a task to check that the frontend can reach the backend. Stop the containers with `Ctrl+C`; remove the stopped containers with `docker compose down`.
+### Start the application
 
-Check container status in another terminal with:
+```bash
+docker compose up --build -d
+```
+
+Open <http://localhost:8080>. Add a task, then press its **Delete** button to remove it. The frontend calls the backend through Nginx, so the browser only needs the frontend address.
+
+You can also check the API through the frontend proxy:
+
+```bash
+curl -i http://localhost:8080/api/health
+curl -i http://localhost:8080/api/tasks
+curl -i -X POST http://localhost:8080/api/tasks \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Try the task API"}'
+```
+
+The POST response contains the new task ID. Use that ID to delete the task:
+
+```bash
+curl -i -X DELETE http://localhost:8080/api/tasks/1
+```
+
+Replace `1` with the ID returned by the POST request. The API also returns `400` for an invalid task ID and `404` when the task does not exist.
+
+Check the containers and logs with:
 
 ```bash
 docker compose ps
-docker compose logs backend
+docker compose logs --tail=100 backend frontend
 ```
 
-The backend listens on port 5000 inside the Compose network. The frontend is available on port 8080 on your Linux Mint computer and proxies `/api/` requests to the backend.
+Stop and remove the local containers with:
 
-## Progress against the project guidelines
+```bash
+docker compose down
+```
 
-| Area | Current state |
+The backend listens on port `5000` inside the Compose network. Compose publishes only the frontend on host port `8080`; the frontend proxies `/api/` requests to the backend service.
+
+## AWS and GitHub Actions deployment
+
+The workflow is in `.github/workflows/ci.yml`.
+
+- Pull requests targeting `main` run the backend API tests and build both Docker images.
+- Pushes to `main` run the backend API tests and build both images, authenticate to AWS with GitHub OIDC, then send an SSM Run Command to the EC2 instance. The instance pulls `main` and runs `docker compose up --build -d`.
+- The frontend is published on EC2 port `8080`. The backend port `5000` is not published to the internet.
+
+The workflow reads these GitHub repository secrets. Their values are not stored in this repository:
+
+| Secret | Purpose |
 | --- | --- |
-| Application | Complete; local and EC2 browser checks confirmed task creation and API access. |
-| Docker | Complete; both images and containers ran locally and on EC2. |
-| Source control | The project is in the GitHub repository. |
-| GitHub Actions | Workflow builds both images for pushes and pull requests targeting `main`; pushes to `main` deploy through Systems Manager after the build succeeds. |
-| Local verification | Complete; Compose health check returned `200 OK`, and adding tasks worked in the browser. |
-| AWS deployment | Manual deployment complete; app is available at the EC2 public IPv4 address on port 8080. |
-| Deployment automation | Workflow uses GitHub OIDC and Systems Manager; AWS role and repository secrets are configured, but an end-to-end deployment run still needs to succeed. |
-| Delivery evidence | Still to do: capture a successful Actions run, the live app, running EC2 containers, and a push-to-deployment demonstration. |
+| `AWS_ROLE_TO_ASSUME` | IAM role ARN trusted by GitHub OIDC |
+| `AWS_REGION` | AWS region for the EC2 instance |
+| `EC2_INSTANCE_ID` | EC2 instance targeted by Systems Manager |
 
-## Next steps
+For deployment, the AWS account must have the GitHub OIDC provider and an IAM role whose trust policy allows this repository's `main` branch. The role needs SSM permissions for the target EC2 instance and `AWS-RunShellScript`. The EC2 instance needs an instance role with `AmazonSSMManagedInstanceCore` and must appear as a managed node in Systems Manager.
 
-1. Confirm GitHub repository secrets `AWS_ROLE_TO_ASSUME`, `AWS_REGION`, and `EC2_INSTANCE_ID` match the GitHub OIDC role and EC2 instance.
-2. Confirm the EC2 instance is registered as a Systems Manager managed node and has an instance role with `AmazonSSMManagedInstanceCore`.
-3. Confirm the feature branch pull request's image build succeeds, then merge it into `main`.
-4. Confirm the `main` push runs the Systems Manager deployment job. Verify the live app, run `docker ps` on EC2, and save the workflow and deployment evidence for submission.
+To deploy an application change, push it to a feature branch, open a pull request to `main`, and check that the image build passes. After the pull request is merged, the push to `main` triggers the deployment job. Do not commit AWS credentials, access keys, or SSH private keys.
+
+The current public app URL is <http://13.232.226.27:8080>.
+
+## Verification status
+
+The project owner reports that the deployed page loads, adding tasks works, and tasks remain visible after a browser refresh. The latest recorded main-branch workflow run [53118498095](https://github.com/HajiraFazil/task-list-devops-project/actions/runs/53118498095) passed the Docker build and SSM deployment; its output showed both containers running.
+
+The Delete API, frontend button, and tests in this feature branch are not deployed until the branch is reviewed and merged. After deployment, verify the Delete button in the browser and confirm the API behavior with the commands above.
+
+## Project guideline checklist
+
+| Requirement | Current status |
+| --- | --- |
+| Full-stack application with frontend-to-backend API calls | Existing Add flow works; Delete is implemented on this feature branch and needs deployment verification. |
+| Frontend and backend Dockerfiles | Present. |
+| Docker Compose setup and run instructions | Present; see the local setup commands above. |
+| GitHub Actions builds both Docker images | Configured for pull requests and pushes to `main`. |
+| GitHub Actions deploys to EC2 | OIDC and SSM deployment succeeded in run 53118498095. |
+| Public EC2 application | Owner reports the page loads at the URL above; confirm the Delete feature after it is deployed. |
+| Code-push-to-deployment demonstration | The deployment workflow has succeeded; still capture a run showing an application code change (including Delete) deployed. |
+| Submission evidence | Still needed: successful Actions run, live app screenshot, EC2 `docker ps` screenshot, and a short push-to-deployment demonstration in the format requested by the instructor. |

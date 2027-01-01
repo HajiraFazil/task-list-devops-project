@@ -16,6 +16,9 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
+      - name: Run backend API tests
+        run: python3 -m unittest discover -s backend -p 'test_*.py' -v
+
       - name: Build backend Docker image
         run: docker build --tag task-list-backend:${{ github.sha }} ./backend
 
