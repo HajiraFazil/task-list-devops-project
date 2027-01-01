@@ -111,19 +111,19 @@ The current public app URL is <http://13.232.226.27:8080>.
 
 ## Verification status
 
-The project owner reports that the deployed page loads, adding tasks works, and tasks remain visible after a browser refresh. The latest recorded main-branch workflow run [53118498095](https://github.com/HajiraFazil/task-list-devops-project/actions/runs/53118498095) passed the Docker build and SSM deployment; its output showed both containers running.
+The public page returned HTTP 200 during the final audit. The health endpoint returned `{"status":"ok"}`, and the task-list endpoint returned HTTP 200. A temporary API task was created and deleted successfully during the audit; the follow-up task-list request confirmed it was gone. The project owner reports that browser Add/Delete and refresh behavior also work.
 
-The Delete API, frontend button, and tests in this feature branch are not deployed until the branch is reviewed and merged. After deployment, verify the Delete button in the browser and confirm the API behavior with the commands above.
+Pull request #4 merged the Delete API, frontend button, and tests into `main`. The latest main-branch workflow run [53151355200](https://github.com/HajiraFazil/task-list-devops-project/actions/runs/53151355200) passed the backend tests, both Docker image builds, OIDC authentication, and SSM deployment. Its deployment output showed both containers running.
 
 ## Project guideline checklist
 
 | Requirement | Current status |
 | --- | --- |
-| Full-stack application with frontend-to-backend API calls | Existing Add flow works; Delete is implemented on this feature branch and needs deployment verification. |
+| Full-stack application with frontend-to-backend API calls | Add and Delete are implemented. The API and deployment were verified; the project owner reports browser Add/Delete and refresh behavior work. |
 | Frontend and backend Dockerfiles | Present. |
 | Docker Compose setup and run instructions | Present; see the local setup commands above. |
 | GitHub Actions builds both Docker images | Configured for pull requests and pushes to `main`. |
-| GitHub Actions deploys to EC2 | OIDC and SSM deployment succeeded in run 53118498095. |
-| Public EC2 application | Owner reports the page loads at the URL above; confirm the Delete feature after it is deployed. |
-| Code-push-to-deployment demonstration | The deployment workflow has succeeded; still capture a run showing an application code change (including Delete) deployed. |
-| Submission evidence | Still needed: successful Actions run, live app screenshot, EC2 `docker ps` screenshot, and a short push-to-deployment demonstration in the format requested by the instructor. |
+| GitHub Actions deploys to EC2 | OIDC and SSM deployment succeeded in run [53151355200](https://github.com/HajiraFazil/task-list-devops-project/actions/runs/53151355200). |
+| Public EC2 application | The page and API health endpoint returned HTTP 200; the project owner reports browser Add/Delete works. |
+| Code-push-to-deployment demonstration | PR #4 contained the Delete feature; its merge to `main` triggered the successful build and SSM deployment run 53151355200. |
+| Submission evidence | Still needed: screenshots of the successful Actions run, live app, EC2 `docker ps`, and a short push-to-deployment demonstration in the format requested by the instructor. |
