@@ -49,7 +49,10 @@ class TaskApiTests(unittest.TestCase):
             with urlopen(request) as response:
                 return response.status, response.headers, json.load(response)
         except HTTPError as error:
-            return error.code, error.headers, json.load(error)
+            try:
+                return error.code, error.headers, json.load(error)
+            finally:
+                error.close()
 
     def add_task(self, title):
         status, _, task = self.request("POST", "/api/tasks", {"title": title})
