@@ -16,7 +16,7 @@ class TaskHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
         self.wfile.write(body)
@@ -50,6 +50,30 @@ class TaskHandler(BaseHTTPRequestHandler):
             self.send_json(201, task)
         except (ValueError, AttributeError, json.JSONDecodeError):
             self.send_json(400, {"error": "Send a JSON object with a title"})
+
+    def do_DELETE(self):
+        global tasks
+        prefix = "/api/tasks/"
+        if not self.path.startswith(prefix):
+            self.send_json(404, {"error": "Not found"})
+            return
+
+        task_id_text = self.path[len(prefix):]
+        try:
+            task_id = int(task_id_text)
+            if task_id < 1:
+                raise ValueError
+        except ValueError:
+            self.send_json(400, {"error": "Task id must be a positive integer"})
+            return
+
+        for index, task in enumerate(tasks):
+            if task["id"] == task_id:
+                del tasks[index]
+                self.send_json(200, {"status": "deleted", "id": task_id})
+                return
+
+        self.send_json(404, {"error": "Task not found"})
 
 
 if __name__ == "__main__":

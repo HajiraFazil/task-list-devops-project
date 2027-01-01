@@ -7,7 +7,10 @@
   <style>
     body { font: 16px system-ui, sans-serif; max-width: 620px; margin: 3rem auto; padding: 0 1rem; color: #20242a; }
     form { display: flex; gap: .5rem; } input { flex: 1; padding: .7rem; } button { padding: .7rem 1rem; cursor: pointer; }
-    li { margin: .7rem 0; } #message { min-height: 1.5em; color: #9a3412; }
+    li { display: flex; align-items: center; gap: .75rem; margin: .7rem 0; }
+    .task-title { flex: 1; overflow-wrap: anywhere; }
+    .delete-button { color: #9a3412; background: #fff; border: 1px solid #9a3412; }
+    #message { min-height: 1.5em; color: #9a3412; }
   </style>
 </head>
 <body>
@@ -31,9 +34,31 @@
       const tasks = await response.json();
       list.replaceChildren(...tasks.map(task => {
         const item = document.createElement('li');
-        item.textContent = task.title;
+        const title = document.createElement('span');
+        title.className = 'task-title';
+        title.textContent = task.title;
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'delete-button';
+        deleteButton.textContent = 'Delete';
+        deleteButton.setAttribute('aria-label', `Delete ${task.title}`);
+        deleteButton.addEventListener('click', () => deleteTask(task.id));
+
+        item.append(title, deleteButton);
         return item;
       }));
+    }
+
+    async function deleteTask(taskId) {
+      message.textContent = '';
+      try {
+        const response = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error('Could not delete task');
+        await loadTasks();
+      } catch (error) {
+        message.textContent = `${error.message}. Is the backend running?`;
+      }
     }
 
     form.addEventListener('submit', async event => {
