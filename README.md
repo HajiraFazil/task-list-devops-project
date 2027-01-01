@@ -91,8 +91,8 @@ The backend listens on port `5000` inside the Compose network. Compose publishes
 
 The workflow is in `.github/workflows/ci.yml`.
 
-- Pull requests targeting `main` build both Docker images.
-- Pushes to `main` build both images, authenticate to AWS with GitHub OIDC, then send an SSM Run Command to the EC2 instance. The instance pulls `main` and runs `docker compose up --build -d`.
+- Pull requests targeting `main` run the backend API tests and build both Docker images.
+- Pushes to `main` run the backend API tests and build both images, authenticate to AWS with GitHub OIDC, then send an SSM Run Command to the EC2 instance. The instance pulls `main` and runs `docker compose up --build -d`.
 - The frontend is published on EC2 port `8080`. The backend port `5000` is not published to the internet.
 
 The workflow reads these GitHub repository secrets. Their values are not stored in this repository:
